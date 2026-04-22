@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ID Photo Studio AI - 纯前端证件照制作工具</title>
+  <meta name="description" content="纯前端在线证件照制作工具，支持 1 寸、2 寸、护照、身份证、考试报名等规格，浏览器本地抠图换底、裁剪、调色与高清导出。" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="assets/logo.svg" alt="ID Photo Studio AI" class="brand-logo" />
+        <div>
+          <h1>ID Photo Studio AI</h1>
+          <p>纯前端 · 本地处理 · 一键抠图换底 · GitHub Pages 可直接部署</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="ghost-btn" id="resetAllBtn" type="button">重置全部</button>
+        <button class="primary-btn" id="downloadBtn" type="button" disabled>下载成品</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="panel controls-panel">
+        <section class="panel-section upload-section">
+          <div class="section-title-row">
+            <h2>1. 上传照片</h2>
+            <span class="badge">本地处理</span>
+          </div>
+          <label class="upload-dropzone" for="fileInput">
+            <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+            <div class="upload-icon">＋</div>
+            <div class="upload-copy">
+              <strong>点击上传或替换照片</strong>
+              <span>支持 JPG / PNG / WebP</span>
+            </div>
+          </label>
+          <div class="meta-list">
+            <div class="meta-item">
+              <span>当前文件</span>
+              <strong id="fileNameText">未上传</strong>
+            </div>
+            <div class="meta-item">
+              <span>智能识别</span>
+              <strong id="faceStatusText">待上传</strong>
+            </div>
+            <div class="meta-item">
+              <span>背景抠图</span>
+              <strong id="maskStatusText">待上传</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-title-row">
+            <h2>2. 尺寸与场景</h2>
+            <span class="hint">支持尺寸一键切换</span>
+          </div>
+
+          <div class="option-group">
+            <label class="field-label">标准尺寸</label>
+            <div class="chip-grid" id="sizePresetGroup">
+              <button class="chip active" data-size-preset="one_inch" type="button">1 寸</button>
+              <button class="chip" data-size-preset="two_inch" type="button">2 寸</button>
+            </div>
+          </div>
+
+          <div class="option-group">
+            <label class="field-label" for="scenePresetSelect">场景预设</label>
+            <select id="scenePresetSelect" class="select-field">
+              <option value="generic_standard">正式标准证件照</option>
+              <option value="passport_cn">护照</option>
+              <option value="resume">简历照片</option>
+              <option value="id_card">身份证</option>
+              <option value="exam_signup">考试报名</option>
+              <option value="visa_generic">签证通用</option>
+              <option value="custom">自定义规格</option>
+            </select>
+          </div>
+
+          <div class="fields-grid fields-grid-3">
+            <label class="field-card">
+              <span>宽度(mm)</span>
+              <input id="widthMmInput" type="number" min="10" max="100" step="1" />
+            </label>
+            <label class="field-card">
+              <span>高度(mm)</span>
+              <input id="heightMmInput" type="number" min="10" max="120" step="1" />
+            </label>
+            <label class="field-card">
+              <span>DPI</span>
+              <input id="dpiInput" type="number" min="72" max="1200" step="1" />
+            </label>
+          </div>
+
+          <div class="option-group quick-dpi-group">
+            <label class="field-label">分辨率快捷切换</label>
+            <div class="chip-grid" id="dpiPresetGroup">
+              <button class="chip active" data-dpi="300" type="button">300 DPI</button>
+              <button class="chip" data-dpi="350" type="button">350 DPI</button>
+              <button class="chip" data-dpi="600" type="button">600 DPI</button>
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <div>
+              <span class="summary-label">输出像素</span>
+              <strong id="pixelInfoText">295 × 413 px</strong>
+            </div>
+            <div>
+              <span class="summary-label">当前场景</span>
+              <strong id="sceneDescText">常规证件照输出</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-title-row">
+            <h2>3. 背景色与抠图</h2>
+            <button class="ghost-btn small" id="cutoutBtn" type="button" disabled>重新智能抠图</button>
+          </div>
+
+          <div class="chip-grid bg-chip-grid" id="bgPresetGroup">
+            <button class="chip bg-chip active" data-bg="#ffffff" type="button">白底</button>
+            <button class="chip bg-chip" data-bg="#2f6fe4" type="button">蓝底</button>
+            <button class="chip bg-chip" data-bg="#d9485b" type="button">红底</button>
+          </div>
+
+          <div class="fields-grid fields-grid-4">
+            <label class="field-card color-picker-card">
+              <span>自定义</span>
+              <input id="bgColorInput" type="color" value="#ffffff" />
+            </label>
+            <label class="field-card compact-field">
+              <span>R</span>
+              <input id="bgRInput" type="number" min="0" max="255" step="1" />
+            </label>
+            <label class="field-card compact-field">
+              <span>G</span>
+              <input id="bgGInput" type="number" min="0" max="255" step="1" />
+            </label>
+            <label class="field-card compact-field">
+              <span>B</span>
+              <input id="bgBInput" type="number" min="0" max="255" step="1" />
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <label class="switch-label" for="removeBgToggle">启用智能换底</label>
+            <label class="switch">
+              <input id="removeBgToggle" type="checkbox" checked />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <label class="range-card">
+            <div>
+              <span>边缘柔化</span>
+              <strong id="edgeSoftnessText">1.6 px</strong>
+            </div>
+            <input id="edgeSoftnessInput" type="range" min="0" max="4" step="0.1" value="1.6" />
+          </label>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-title-row">
+            <h2>4. 风格与基础调整</h2>
+            <button class="ghost-btn small" id="applyAutoAlignBtn" type="button" disabled>自动裁剪 / 居中</button>
+          </div>
+
+          <div class="chip-grid" id="stylePresetGroup">
+            <button class="chip active" data-style="formal" type="button">正式标准证件照</button>
+            <button class="chip" data-style="homa" type="button">海马体精致风</button>
+            <button class="chip" data-style="korean" type="button">韩式简约风</button>
+            <button class="chip" data-style="business" type="button">职业商务风</button>
+          </div>
+
+          <div class="range-stack">
+            <label class="range-card">
+              <div><span>缩放</span><strong id="zoomText">1.00x</strong></div>
+              <input id="zoomInput" type="range" min="0.6" max="3" step="0.01" value="1" />
+            </label>
+            <label class="range-card">
+              <div><span>旋转</span><strong id="rotationText">0°</strong></div>
+              <input id="rotationInput" type="range" min="-30" max="30" step="0.1" value="0" />
+            </label>
+            <label class="range-card">
+              <div><span>亮度</span><strong id="brightnessText">100%</strong></div>
+              <input id="brightnessInput" type="range" min="70" max="140" step="1" value="100" />
+            </label>
+            <label class="range-card">
+              <div><span>对比度</span><strong id="contrastText">104%</strong></div>
+              <input id="contrastInput" type="range" min="70" max="150" step="1" value="104" />
+            </label>
+            <label class="range-card">
+              <div><span>饱和度</span><strong id="saturationText">100%</strong></div>
+              <input id="saturationInput" type="range" min="70" max="140" step="1" value="100" />
+            </label>
+            <label class="range-card">
+              <div><span>冷暖</span><strong id="warmthText">0</strong></div>
+              <input id="warmthInput" type="range" min="-20" max="20" step="1" value="0" />
+            </label>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-title-row">
+            <h2>5. 导出设置</h2>
+            <span class="hint">高清 PNG / JPG</span>
+          </div>
+          <div class="fields-grid fields-grid-2">
+            <label class="field-card">
+              <span>格式</span>
+              <select id="formatSelect" class="select-field">
+                <option value="png">PNG</option>
+                <option value="jpg">JPG</option>
+              </select>
+            </label>
+            <label class="field-card">
+              <span>JPG 质量</span>
+              <input id="jpegQualityInput" type="number" min="0.5" max="1" step="0.01" value="0.95" />
+            </label>
+          </div>
+        </section>
+      </aside>
+
+      <section class="panel workspace-panel">
+        <div class="workspace-header">
+          <div>
+            <h2>实时预览</h2>
+            <p>可直接在预览区拖动画面进行手动裁剪与构图微调</p>
+          </div>
+          <div class="workspace-tips">
+            <span>鼠标拖拽：平移</span>
+            <span>滚轮：缩放</span>
+          </div>
+        </div>
+
+        <div class="preview-stage">
+          <div class="preview-shell" id="previewShell">
+            <canvas id="previewCanvas" width="295" height="413" aria-label="证件照预览画布"></canvas>
+            <div class="guide-overlay" aria-hidden="true">
+              <div class="guide-frame"></div>
+              <div class="guide-cross guide-cross-h"></div>
+              <div class="guide-cross guide-cross-v"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="status-bar">
+          <div class="status-dot" id="statusDot"></div>
+          <p id="statusText">请先上传一张正面人像照片。</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script src="main.js" defer></script>
+</body>
+</html>
